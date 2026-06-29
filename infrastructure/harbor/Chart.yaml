@@ -1,0 +1,10 @@
+apiVersion: v2
+name: harbor-stack
+description: Helm chart to deploy Harbor Private Registry
+type: application
+version: 0.1.0
+appVersion: "2.11.1"
+dependencies:
+  - name: harbor
+    version: "1.15.1"
+    repository: "https://helm.goharbor.io"

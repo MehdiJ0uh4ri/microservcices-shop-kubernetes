@@ -1,0 +1,67 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pe-observability
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: projet-etude
+  source:
+    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    targetRevision: HEAD
+    path: infrastructure/observability
+    helm:
+      values: |
+        kube-prometheus-stack:
+          grafana:
+            adminPassword: null
+            admin:
+              existingSecret: grafana-admin
+              userKey: admin-user
+              passwordKey: admin-password
+            ingress:
+              ingressClassName: traefik
+              hosts:
+                - grafana.sven-athanase.fr
+            grafana.ini:
+              server:
+                domain: grafana.sven-athanase.fr
+                root_url: https://grafana.sven-athanase.fr
+          alertmanager:
+            config:
+              route:
+                receiver: 'null'
+                group_by: ['alertname', 'severity']
+                group_wait: 30s
+                group_interval: 5m
+                repeat_interval: 4h
+                routes:
+                  - matchers:
+                      - alertname = "Watchdog"
+                    receiver: 'null'
+                  - matchers:
+                      - alertname = "InfoInhibitor"
+                    receiver: 'null'
+                  - matchers:
+                      - severity = "info"
+                    receiver: 'null'
+              receivers:
+                - name: 'null'
+            alertmanagerSpec:
+              alertmanagerConfigSelector:
+                matchLabels:
+                  alertmanagerConfig: discord
+              alertmanagerConfigNamespaceSelector: {}
+              alertmanagerConfigMatcherStrategy:
+                type: None
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pe-observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: projet-etude
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Projet d'etude M2 DevOps - AudioProthese+ (cluster Infomaniak)
+  sourceRepos:
+    - https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://charts.bitnami.com/bitnami
+    - https://helm.releases.hashicorp.com
+    - https://charts.external-secrets.io
+    - https://charts.gitlab.io
+    - https://helm.goharbor.io
+  destinations:
+    - namespace: '*'
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'

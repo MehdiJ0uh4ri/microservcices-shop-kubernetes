@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: boutique-dev
+  namespace: pe-boutique-dev
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: boutique-dev.sven-athanase.fr
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: boutique
+  namespace: pe-boutique-prod
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: boutique.sven-athanase.fr
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  number: 4180

@@ -1,0 +1,18 @@
+image:
+  repository: harbor.sven-athanase.fr/m2_projet_etude/ocr-service
+  pullPolicy: Always
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 5000
+
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 1m
+    memory: 64Mi
+  limits:
+    cpu: 300m
+    memory: 512Mi

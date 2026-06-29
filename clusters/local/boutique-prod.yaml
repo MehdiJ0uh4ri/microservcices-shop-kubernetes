@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: boutique-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://gitlab.com/enzo0039/projet-etude.git
+    targetRevision: HEAD
+    path: apps/online-boutique/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: boutique-prod
+  syncPolicy:
+    automated: # Manual sync for prod usually, but instructions say "Manuel ou auto avec approvals". We'll start manual or automated.
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

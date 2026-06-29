@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pe-gitlab-runner
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: projet-etude
+  sources:
+    - repoURL: https://charts.gitlab.io
+      chart: gitlab-runner
+      targetRevision: "0.73.2"
+      helm:
+        values: |
+          gitlabUrl: https://gitlab.com
+          rbac:
+            create: true
+          runners:
+            secret: gitlab-runner-secret
+            privileged: true
+            config: |
+              [[runners]]
+                [runners.kubernetes]
+                  namespace = "pe-gitlab-runner"
+                  image = "ubuntu:22.04"
+                  privileged = true
+                  poll_timeout = 600
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pe-gitlab-runner
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

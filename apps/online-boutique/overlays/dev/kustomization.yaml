@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pe-boutique-dev
+resources:
+  - ../../base
+commonLabels:
+  env: dev
+
+replicas:
+  - name: frontend
+    count: 1
+  - name: cartservice
+    count: 1
+  - name: checkoutservice
+    count: 1
+  - name: currencyservice
+    count: 1
+  - name: emailservice
+    count: 1
+  - name: paymentservice
+    count: 1
+  - name: productcatalogservice
+    count: 1
+  - name: recommendationservice
+    count: 1
+  - name: adservice
+    count: 1
+  - name: shippingservice
+    count: 1
+
+images:
+- name: us-central1-docker.pkg.dev/google-samples/microservices-demo/frontend
+  newName: harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend
+  newTag: b3c591fa
+
+patchesStrategicMerge:
+  - stability-patches.yaml
+  - image-pull-patch.yaml
+  - tracing-patches.yaml

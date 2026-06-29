@@ -1,0 +1,235 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: projet-etude-overview
+  namespace: pe-observability
+  labels:
+    grafana_dashboard: "1"
+data:
+  projet-etude-overview.json: |
+    {
+      "title": "Projet Etude - Overview",
+      "uid": "projet-etude-overview",
+      "tags": ["projet-etude"],
+      "timezone": "browser",
+      "schemaVersion": 36,
+      "refresh": "30s",
+      "time": { "from": "now-1h", "to": "now" },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Pods Running",
+          "type": "stat",
+          "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+          "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "green", "value": 1 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "count(kube_pod_status_phase{namespace=~\"pe-.*\", phase=\"Running\"} == 1)",
+            "legendFormat": "Running",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 2,
+          "title": "Pods Pending / Failed",
+          "type": "stat",
+          "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+          "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 1 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "count(kube_pod_status_phase{namespace=~\"pe-.*\", phase=~\"Pending|Failed|Unknown\"} == 1) or vector(0)",
+            "legendFormat": "Unhealthy",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 3,
+          "title": "Total Restarts (1h)",
+          "type": "stat",
+          "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+          "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 1 },
+                { "color": "red", "value": 5 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"pe-.*\"}[1h]))",
+            "legendFormat": "Restarts",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 4,
+          "title": "CPU Usage (cores) par namespace",
+          "type": "stat",
+          "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+          "options": { "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 3,
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": 0 }]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=~\"pe-.*\", container!=\"\"}[5m]))",
+            "legendFormat": "CPU cores",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 5,
+          "title": "Memory Usage",
+          "type": "stat",
+          "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+          "options": { "colorMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": 0 }]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "sum(container_memory_working_set_bytes{namespace=~\"pe-.*\", container!=\"\"})",
+            "legendFormat": "Memory",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 6,
+          "title": "Etat des pods par namespace",
+          "type": "table",
+          "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
+          "options": { "sortBy": [{ "displayName": "Namespace" }] },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "phase" },
+                "properties": [{
+                  "id": "custom.displayMode", "value": "color-background"
+                }, {
+                  "id": "mappings", "value": [
+                    { "type": "value", "options": { "Running": { "color": "green", "text": "Running" } } },
+                    { "type": "value", "options": { "Pending": { "color": "orange", "text": "Pending" } } },
+                    { "type": "value", "options": { "Failed": { "color": "red", "text": "Failed" } } }
+                  ]
+                }]
+              }
+            ]
+          },
+          "targets": [{
+            "expr": "kube_pod_status_phase{namespace=~\"pe-.*\", phase=\"Running\"} == 1",
+            "legendFormat": "{{"{{"}}namespace{{"}}"}} / {{"{{"}}pod{{"}}"}}",
+            "instant": true,
+            "format": "table",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }],
+          "transformations": [
+            { "id": "organize", "options": {
+              "excludeByName": { "__name__": true, "job": true, "instance": true, "Value": true, "uid": true, "endpoint": true, "service": true, "container": true, "Time": true },
+              "renameByName": { "namespace": "Namespace", "pod": "Pod", "phase": "Phase" }
+            }}
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Restarts par pod (pe-*)",
+          "type": "bargauge",
+          "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+          "options": {
+            "orientation": "horizontal",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "displayMode": "gradient"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 1 },
+                { "color": "red", "value": 5 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "topk(15, sum by(namespace, pod) (kube_pod_container_status_restarts_total{namespace=~\"pe-.*\"}))",
+            "legendFormat": "{{"{{"}}namespace{{"}}"}}/ {{"{{"}}pod{{"}}"}}",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 8,
+          "title": "CPU par namespace (pe-*)",
+          "type": "timeseries",
+          "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+          "fieldConfig": {
+            "defaults": { "unit": "cores", "custom": { "lineWidth": 2 } }
+          },
+          "targets": [{
+            "expr": "sum by(namespace) (rate(container_cpu_usage_seconds_total{namespace=~\"pe-.*\", container!=\"\"}[5m]))",
+            "legendFormat": "{{"{{"}}namespace{{"}}"}}",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 9,
+          "title": "Memoire par namespace (pe-*)",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+          "fieldConfig": {
+            "defaults": { "unit": "bytes", "custom": { "lineWidth": 2 } }
+          },
+          "targets": [{
+            "expr": "sum by(namespace) (container_memory_working_set_bytes{namespace=~\"pe-.*\", container!=\"\"})",
+            "legendFormat": "{{"{{"}}namespace{{"}}"}}",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        },
+        {
+          "id": 10,
+          "title": "Pods en CrashLoopBackOff",
+          "type": "stat",
+          "gridPos": { "x": 12, "y": 20, "w": 12, "h": 4 },
+          "options": { "colorMode": "background", "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "red", "value": 1 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "count(kube_pod_container_status_waiting_reason{namespace=~\"pe-.*\", reason=\"CrashLoopBackOff\"}) or vector(0)",
+            "legendFormat": "CrashLoopBackOff",
+            "datasource": { "type": "prometheus", "uid": "" }
+          }]
+        }
+      ]
+    }

@@ -1,0 +1,60 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pe-harbor
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: projet-etude
+  source:
+    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    targetRevision: HEAD
+    path: infrastructure/harbor
+    helm:
+      values: |
+        harbor:
+          existingSecretAdminPassword: harbor-admin
+          existingSecretAdminPasswordKey: HARBOR_ADMIN_PASSWORD
+          expose:
+            type: ingress
+            tls:
+              enabled: false
+            ingress:
+              hosts:
+                core: harbor.sven-athanase.fr
+              className: traefik
+              annotations: {}
+          externalURL: https://harbor.sven-athanase.fr
+          trivy:
+            enabled: true
+            replicas: 1
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: 500m
+                memory: 1Gi
+  # PVC RWO sur Cinder -> Recreate evite Multi-Attach pendant rolling
+  # Le chart hardcode RollingUpdate, on ignore le diff et patche manuellement
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: pe-harbor-registry
+      jsonPointers:
+        - /spec/strategy
+    - group: apps
+      kind: Deployment
+      name: pe-harbor-jobservice
+      jsonPointers:
+        - /spec/strategy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: harbor
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

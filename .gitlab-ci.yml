@@ -1,0 +1,172 @@
+stages:
+  - test
+  - security
+  - build
+  - deploy
+
+variables:
+  HARBOR_REGISTRY: harbor.sven-athanase.fr
+  HARBOR_REGISTRY_INTERNAL: harbor-core.harbor.svc.cluster.local
+  HARBOR_PROJECT: m2_projet_etude
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+# --- Tests ---
+test-ocr:
+  stage: test
+  image: python:3.9
+  script:
+    - cd apps/ocr-service/src
+    - pip install -r requirements.txt pytest httpx
+    - PYTHONPATH=. pytest tests/
+
+test-audit:
+  stage: test
+  image: python:3.9
+  script:
+    - cd apps/audit-service/src
+    - pip install -r requirements.txt pytest httpx
+    - PYTHONPATH=. pytest tests/
+
+# --- SAST ---
+semgrep-sast:
+  stage: security
+  image: returntocorp/semgrep
+  script:
+    - semgrep scan --config=auto --error .
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# --- Scan vulnerabilites images ---
+trivy-ocr:
+  stage: security
+  image:
+    name: ghcr.io/aquasecurity/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed apps/ocr-service/src/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+trivy-audit:
+  stage: security
+  image:
+    name: ghcr.io/aquasecurity/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed apps/audit-service/src/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# --- Build & Push vers Harbor ---
+build-ocr:
+  stage: build
+  tags:
+    - home-cluster
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.0-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - AUTH=$(printf '%s:%s' "$HARBOR_USER" "$HARBOR_PASSWORD" | base64 | tr -d '\n')
+    - printf '{"auths":{"%s":{"auth":"%s"}}}' "$HARBOR_REGISTRY_INTERNAL" "$AUTH" > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}/apps/ocr-service/src/"
+        --dockerfile "${CI_PROJECT_DIR}/apps/ocr-service/src/Dockerfile"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/ocr-service:${CI_COMMIT_SHORT_SHA}"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/ocr-service:latest"
+        --insecure
+        --skip-tls-verify
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+build-audit:
+  stage: build
+  tags:
+    - home-cluster
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.0-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - AUTH=$(printf '%s:%s' "$HARBOR_USER" "$HARBOR_PASSWORD" | base64 | tr -d '\n')
+    - printf '{"auths":{"%s":{"auth":"%s"}}}' "$HARBOR_REGISTRY_INTERNAL" "$AUTH" > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}/apps/audit-service/src/"
+        --dockerfile "${CI_PROJECT_DIR}/apps/audit-service/src/Dockerfile"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/audit-service:${CI_COMMIT_SHORT_SHA}"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/audit-service:latest"
+        --insecure
+        --skip-tls-verify
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+build-boutique-frontend:
+  stage: build
+  tags:
+    - home-cluster
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.0-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - AUTH=$(printf '%s:%s' "$HARBOR_USER" "$HARBOR_PASSWORD" | base64 | tr -d '\n')
+    - printf '{"auths":{"%s":{"auth":"%s"}}}' "$HARBOR_REGISTRY_INTERNAL" "$AUTH" > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}/apps/online-boutique/frontend/"
+        --dockerfile "${CI_PROJECT_DIR}/apps/online-boutique/frontend/Dockerfile"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/boutique-frontend:${CI_COMMIT_SHORT_SHA}"
+        --destination "${HARBOR_REGISTRY_INTERNAL}/${HARBOR_PROJECT}/boutique-frontend:dev"
+        --insecure
+        --skip-tls-verify
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# --- Deploy : mise a jour du tag dev ---
+update-boutique-dev:
+  stage: deploy
+  image:
+    name: alpine/git
+    entrypoint: [""]
+  script:
+    - |
+      git config user.email "ci@projet-etude.fr"
+      git config user.name "CI Bot"
+      git remote set-url origin "https://oauth2:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+      sed -i "s|newTag:.*|newTag: ${CI_COMMIT_SHORT_SHA}|g" apps/online-boutique/overlays/dev/kustomization.yaml
+      git add apps/online-boutique/overlays/dev/kustomization.yaml
+      if ! git diff --cached --quiet; then
+        git commit -m "ci(boutique-dev): update frontend image to ${CI_COMMIT_SHORT_SHA} [skip ci]"
+        git push origin HEAD:main
+      fi
+  needs:
+    - build-boutique-frontend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# --- Deploy : promotion manuelle vers prod ---
+promote-boutique-prod:
+  stage: deploy
+  image:
+    name: alpine/git
+    entrypoint: [""]
+  when: manual
+  script:
+    - |
+      git config user.email "ci@projet-etude.fr"
+      git config user.name "CI Bot"
+      git remote set-url origin "https://oauth2:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+      git pull origin main
+      sed -i "s|newTag:.*|newTag: ${CI_COMMIT_SHORT_SHA}|g" apps/online-boutique/overlays/prod/kustomization.yaml
+      git add apps/online-boutique/overlays/prod/kustomization.yaml
+      if ! git diff --cached --quiet; then
+        git commit -m "ci(boutique-prod): promote frontend image ${CI_COMMIT_SHORT_SHA} [skip ci]"
+        git push origin HEAD:main
+      fi
+  needs:
+    - build-boutique-frontend
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

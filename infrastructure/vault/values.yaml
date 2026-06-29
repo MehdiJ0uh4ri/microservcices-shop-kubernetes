@@ -1,0 +1,11 @@
+server:
+  ui:
+    enabled: true
+    service:
+      type: NodePort # Or ClusterIP if via Ingress
+  dataStorage:
+    enabled: true
+    size: 1Gi
+  # For local dev simplicity, we can use dev mode to avoid unseal/init if allowed.
+  # But requirements say "explain rotation", so real mode is better.
+  # We will use standalone mode (default) which requires init/unseal.

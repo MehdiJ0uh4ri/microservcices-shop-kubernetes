@@ -1,0 +1,10 @@
+apiVersion: v2
+name: vault-stack
+description: Umbrella chart for HashiCorp Vault
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+dependencies:
+  - name: vault
+    version: "0.29.1" # Recent stable version
+    repository: https://helm.releases.hashicorp.com

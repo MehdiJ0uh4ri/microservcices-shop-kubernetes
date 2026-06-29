@@ -1,0 +1,263 @@
+kube-prometheus-stack:
+  # k3s: ces composants tournent dans le processus k3s, pas de métriques exposées
+  kubeScheduler:
+    enabled: false
+  kubeControllerManager:
+    enabled: false
+  kubeProxy:
+    enabled: false
+
+  grafana:
+    adminPassword: "admin"
+    testFramework:
+      enabled: false
+    grafana.ini:
+      server:
+        domain: grafana.sven-athanase.fr
+        root_url: https://grafana.sven-athanase.fr
+        serve_from_sub_path: false
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: true
+      ingressClassName: traefik
+      hosts:
+        - grafana.sven-athanase.fr
+      path: /
+    additionalDataSources:
+      - name: Loki
+        type: loki
+        url: http://pe-observability-loki:3100
+        access: proxy
+        isDefault: false
+        editable: true
+      - name: Tempo
+        type: tempo
+        url: http://pe-observability-tempo:3200
+        access: proxy
+        isDefault: false
+        editable: true
+        jsonData:
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: "-1m"
+            spanEndTimeShift: "1m"
+            filterByTraceID: true
+            filterBySpanID: false
+          serviceMap:
+            datasourceUid: prometheus
+          nodeGraph:
+            enabled: true
+    
+  prometheus:
+    prometheusSpec:
+      serviceMonitorSelectorNilUsesHelmValues: false
+      serviceMonitorSelector: {}
+      serviceMonitorNamespaceSelector: {}
+      additionalArgs:
+        - name: web.enable-remote-write-receiver
+          value: ""
+
+  alertmanager:
+    enabled: true
+    config:
+      global:
+        resolve_timeout: 5m
+      route:
+        group_by: ['namespace', 'alertname']
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 12h
+        receiver: 'null'
+        routes:
+          - matchers:
+              - alertname="InfoInhibitor"
+            receiver: 'null'
+          - matchers:
+              - alertname="Watchdog"
+            receiver: 'null'
+          - matchers:
+              - namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service"
+            receiver: 'discord'
+      receivers:
+        - name: 'null'
+        - name: 'discord'
+          slack_configs:
+            - api_url: 'https://discord.com/api/webhooks/1487912253503176824/3USVu8aRZVV_bTTwggMWDtXQupmQ3HWE1TcLqriIooNwwa6ARs5l227H2tCa6f7ryLKj/slack'
+              send_resolved: true
+              title: '[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}'
+              text: |
+                {{ range .Alerts }}
+                *Namespace:* {{ .Labels.namespace }}
+                *Severity:* {{ .Labels.severity }}
+                *Summary:* {{ .Annotations.summary }}
+                *Description:* {{ .Annotations.description }}
+                {{ end }}
+      inhibit_rules:
+        - source_matchers:
+            - severity="critical"
+          target_matchers:
+            - severity="warning"
+          equal: ['namespace', 'pod']
+        - source_matchers:
+            - alertname="KubeNodeNotReady"
+          target_matchers:
+            - alertname="TargetDown"
+        - source_matchers:
+            - alertname="KubeNodeNotReady"
+          target_matchers:
+            - alertname=~"KubeDaemonSetRolloutStuck|KubeDaemonSetMisScheduled|KubeStatefulSetReplicasMismatch|KubeDeploymentReplicasMismatch|KubePodNotReady|PodNotReady|PodPendingTooLong"
+
+  additionalPrometheusRulesMap:
+    projet-etude-rules:
+      groups:
+        - name: projet-etude.pods
+          rules:
+            - alert: PodCrashLooping
+              expr: |
+                kube_pod_container_status_waiting_reason{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service", reason="CrashLoopBackOff"} == 1
+              for: 5m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Pod {{ $labels.pod }} en CrashLoopBackOff"
+                description: "Le pod {{ $labels.pod }} (namespace {{ $labels.namespace }}) est en état CrashLoopBackOff."
+
+            - alert: PodNotReady
+              expr: |
+                kube_pod_status_ready{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service", condition="true"} == 0
+                  unless on(pod, namespace) kube_pod_status_phase{phase=~"Succeeded|Failed"} == 1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "Pod {{ $labels.pod }} non prêt"
+                description: "Le pod {{ $labels.pod }} (namespace {{ $labels.namespace }}) n'est pas en état Ready depuis 5 minutes."
+
+            - alert: PodPendingTooLong
+              expr: |
+                kube_pod_status_phase{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service", phase="Pending"} == 1
+              for: 10m
+              labels:
+                severity: warning
+              annotations:
+                summary: "Pod {{ $labels.pod }} bloqué en Pending"
+                description: "Le pod {{ $labels.pod }} (namespace {{ $labels.namespace }}) est en Pending depuis plus de 10 minutes."
+
+        - name: projet-etude.deployments
+          rules:
+            - alert: DeploymentReplicasMismatch
+              expr: |
+                kube_deployment_spec_replicas{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service"}
+                  != kube_deployment_status_available_replicas{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service"}
+              for: 2m
+              labels:
+                severity: warning
+              annotations:
+                summary: "Deployment {{ $labels.deployment }} dégradé"
+                description: "Le deployment {{ $labels.deployment }} (namespace {{ $labels.namespace }}) n'a pas le bon nombre de replicas disponibles."
+
+        - name: projet-etude.resources
+          rules:
+            - alert: ContainerHighMemoryUsage
+              expr: |
+                (
+                  container_memory_working_set_bytes{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service", container!="", container!="POD"}
+                  / container_spec_memory_limit_bytes{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service", container!="", container!="POD"}
+                ) > 0.85
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "Mémoire élevée sur {{ $labels.container }}"
+                description: "Le container {{ $labels.container }} (pod {{ $labels.pod }}, namespace {{ $labels.namespace }}) utilise plus de 85% de sa limite mémoire."
+
+            - alert: PersistentVolumeFillingUp
+              expr: |
+                (
+                  kubelet_volume_stats_used_bytes{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service"}
+                  / kubelet_volume_stats_capacity_bytes{namespace=~"pe-boutique-dev|pe-boutique-prod|pe-audit-service"}
+                ) > 0.80
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "PVC {{ $labels.persistentvolumeclaim }} presque plein"
+                description: "Le volume {{ $labels.persistentvolumeclaim }} (namespace {{ $labels.namespace }}) est rempli à plus de 80%."
+
+# Loki configuration (Single Binary for local dev)
+loki:
+  deploymentMode: SingleBinary
+  loki:
+    commonConfig:
+      replication_factor: 1
+    storage:
+      type: 'filesystem'
+    auth_enabled: false
+    schemaConfig:
+      configs:
+        - from: 2024-04-01
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+  singleBinary:
+    replicas: 1
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+  # Backend and gateway are only for distributed/ss mode
+  backend:
+    replicas: 0
+  gateway:
+    enabled: false
+  write:
+    replicas: 0
+  read:
+    replicas: 0
+
+# Tempo configuration (Single Binary)
+tempo:
+  tempo:
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /var/tempo/traces
+        wal:
+          path: /var/tempo/wal
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    metricsGenerator:
+      enabled: true
+      remoteWriteUrl: "http://prometheus-operated.pe-observability.svc.cluster.local:9090/api/v1/write"
+    overrides:
+      defaults:
+        metrics_generator:
+          processors:
+            - service-graphs
+            - span-metrics
+  persistence:
+    enabled: true
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# Promtail configuration
+promtail:
+  config:
+    clients:
+      - url: http://pe-observability-loki:3100/loki/api/v1/push

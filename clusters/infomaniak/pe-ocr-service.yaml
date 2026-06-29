@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pe-ocr-service
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: projet-etude
+  source:
+    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    targetRevision: HEAD
+    path: apps/ocr-service/k8s
+    helm:
+      values: |
+        image:
+          repository: harbor.sven-athanase.fr/m2_projet_etude/ocr-service
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pe-ocr-service
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

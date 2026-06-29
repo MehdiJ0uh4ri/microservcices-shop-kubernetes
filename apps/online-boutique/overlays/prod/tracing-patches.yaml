@@ -1,0 +1,170 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "frontend"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkoutservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "checkoutservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productcatalogservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "productcatalogservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cartservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "cartservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shippingservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "shippingservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommendationservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "recommendationservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: emailservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "emailservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: currencyservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "currencyservice"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paymentservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: server
+          env:
+            - name: COLLECTOR_SERVICE_ADDR
+              value: "opentelemetry-collector:4317"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://opentelemetry-collector:4318"
+            - name: ENABLE_TRACING
+              value: "1"
+            - name: OTEL_SERVICE_NAME
+              value: "paymentservice"

@@ -1,0 +1,47 @@
+image:
+  repository: harbor.sven-athanase.fr/m2_projet_etude/audit-service
+  pullPolicy: Always
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 8080
+
+replicaCount: 3
+
+postgresql:
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 15
+  enabled: true
+  auth:
+    username: audituser
+    password: auditpassword
+    database: auditdb
+  primary:
+    persistence:
+      enabled: true
+      size: 1Gi
+
+env:
+  DB_HOST: "pe-audit-service-postgresql"
+  DB_NAME: "auditdb"
+  DB_USER: "audituser"
+
+# Vault Agent Injector (homelab uses it ; Infomaniak override : enabled=false)
+vault:
+  injector:
+    enabled: true
+
+# Lecture du DB_PASSWORD via secretRef (Infomaniak override : enabled=true + name/key)
+secretRef:
+  enabled: false
+  name: ""
+  key: ""
+resources:
+  requests:
+    cpu: 1m
+    memory: 64Mi
+  limits:
+    cpu: 300m
+    memory: 512Mi

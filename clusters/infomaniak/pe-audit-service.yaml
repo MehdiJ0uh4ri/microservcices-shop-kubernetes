@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pe-audit-service
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: projet-etude
+  source:
+    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    targetRevision: HEAD
+    path: apps/audit-service/k8s
+    helm:
+      values: |
+        image:
+          repository: harbor.sven-athanase.fr/m2_projet_etude/audit-service
+        vault:
+          injector:
+            enabled: false
+        secretRef:
+          enabled: true
+          name: audit-service-postgresql
+          key: db-password
+        postgresql:
+          auth:
+            existingSecret: audit-service-postgresql
+            secretKeys:
+              adminPasswordKey: postgres-password
+              userPasswordKey: password
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pe-audit-service
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

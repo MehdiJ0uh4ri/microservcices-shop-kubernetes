@@ -1,0 +1,371 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: projet-etude-tracing
+  namespace: pe-observability
+  labels:
+    grafana_dashboard: "1"
+data:
+  projet-etude-tracing.json: |
+    {
+      "title": "Projet Etude - Distributed Tracing",
+      "uid": "projet-etude-tracing",
+      "tags": ["projet-etude", "tracing"],
+      "timezone": "browser",
+      "schemaVersion": 38,
+      "refresh": "30s",
+      "time": { "from": "now-30m", "to": "now" },
+      "panels": [
+
+        {
+          "id": 1,
+          "title": "Services instrumentés",
+          "type": "stat",
+          "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "green", "value": 1 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "count(count by (service) (traces_spanmetrics_calls_total))",
+            "legendFormat": "Services",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 2,
+          "title": "Requêtes / sec (global)",
+          "type": "stat",
+          "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "decimals": 2,
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "blue", "value": 0 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "sum(rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\"}[2m]))",
+            "legendFormat": "req/s",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 3,
+          "title": "Taux d'erreur global",
+          "type": "stat",
+          "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 2,
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 0.01 },
+                { "color": "red", "value": 0.05 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "sum(rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[2m])) / sum(rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\"}[2m]))",
+            "legendFormat": "Erreurs",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 4,
+          "title": "Latence P95 - frontend",
+          "type": "stat",
+          "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "decimals": 0,
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 200 },
+                { "color": "red", "value": 500 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_latency_bucket{service=\"frontend\",span_kind=\"SPAN_KIND_SERVER\"}[2m]))) * 1000",
+            "legendFormat": "P95",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 5,
+          "title": "Latence P99 - checkoutservice",
+          "type": "stat",
+          "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "decimals": 0,
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "orange", "value": 500 },
+                { "color": "red", "value": 1000 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_latency_bucket{service=\"checkoutservice\",span_kind=\"SPAN_KIND_SERVER\"}[2m]))) * 1000",
+            "legendFormat": "P99",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 6,
+          "title": "Pods boutique actifs",
+          "type": "stat",
+          "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "green", "value": 1 }
+              ]},
+              "color": { "mode": "thresholds" }
+            }
+          },
+          "targets": [{
+            "expr": "count(kube_pod_status_phase{namespace=~\"pe-boutique-.*\", phase=\"Running\"} == 1)",
+            "legendFormat": "Pods",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 10,
+          "title": "Requêtes / sec par service",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] },
+            "tooltip": { "mode": "multi" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": { "lineWidth": 2 }
+            }
+          },
+          "targets": [{
+            "expr": "sum by (service) (rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\"}[2m]))",
+            "legendFormat": "{{"{{"}}service{{"}}"}}",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 11,
+          "title": "Latence P50 / P95 / P99 par service",
+          "type": "timeseries",
+          "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] },
+            "tooltip": { "mode": "multi" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": { "lineWidth": 2 }
+            }
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum by (service, le) (rate(traces_spanmetrics_latency_bucket{span_kind=\"SPAN_KIND_SERVER\"}[2m]))) * 1000",
+              "legendFormat": "P50 - {{"{{"}}service{{"}}"}}",
+              "datasource": { "type": "prometheus", "uid": "prometheus" }
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum by (service, le) (rate(traces_spanmetrics_latency_bucket{span_kind=\"SPAN_KIND_SERVER\"}[2m]))) * 1000",
+              "legendFormat": "P95 - {{"{{"}}service{{"}}"}}",
+              "datasource": { "type": "prometheus", "uid": "prometheus" }
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum by (service, le) (rate(traces_spanmetrics_latency_bucket{span_kind=\"SPAN_KIND_SERVER\"}[2m]))) * 1000",
+              "legendFormat": "P99 - {{"{{"}}service{{"}}"}}",
+              "datasource": { "type": "prometheus", "uid": "prometheus" }
+            }
+          ]
+        },
+
+        {
+          "id": 12,
+          "title": "Taux d'erreur par service",
+          "type": "timeseries",
+          "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] },
+            "tooltip": { "mode": "multi" }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "custom": { "lineWidth": 2 },
+              "thresholds": { "mode": "absolute", "steps": [
+                { "color": "green", "value": 0 },
+                { "color": "red", "value": 0.05 }
+              ]},
+              "color": { "mode": "fixed", "fixedColor": "red" }
+            }
+          },
+          "targets": [{
+            "expr": "sum by (service) (rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[2m])) / sum by (service) (rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_SERVER\"}[2m]))",
+            "legendFormat": "{{"{{"}}service{{"}}"}}",
+            "datasource": { "type": "prometheus", "uid": "prometheus" }
+          }]
+        },
+
+        {
+          "id": 13,
+          "title": "Service Graph - Appels entre services",
+          "type": "nodeGraph",
+          "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+          "options": {},
+          "targets": [{
+            "datasource": { "type": "tempo", "uid": "P214B5B846CF3925F" },
+            "queryType": "serviceMap",
+            "serviceMapQuery": "{}"
+          }]
+        },
+
+        {
+          "id": 20,
+          "title": "Dernières traces",
+          "type": "table",
+          "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 },
+          "options": {
+            "sortBy": [{ "displayName": "Duration", "desc": true }]
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "traceID" },
+                "properties": [
+                  { "id": "custom.width", "value": 280 },
+                  {
+                    "id": "links",
+                    "value": [{
+                      "title": "Voir la trace",
+                      "url": "/explore?orgId=1&left=%7B%22datasource%22:%22P214B5B846CF3925F%22,%22queries%22:%5B%7B%22query%22:%22${__value.raw}%22,%22queryType%22:%22traceql%22%7D%5D,%22range%22:%7B%22from%22:%22now-1h%22,%22to%22:%22now%22%7D%7D"
+                    }]
+                  }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Duration" },
+                "properties": [{ "id": "unit", "value": "ns" }]
+              }
+            ]
+          },
+          "targets": [{
+            "datasource": { "type": "tempo", "uid": "P214B5B846CF3925F" },
+            "queryType": "traceql",
+            "query": "{}",
+            "limit": 20,
+            "tableType": "traces"
+          }]
+        },
+
+        {
+          "id": 21,
+          "title": "Top 10 traces les plus lentes",
+          "type": "table",
+          "gridPos": { "x": 0, "y": 28, "w": 12, "h": 7 },
+          "options": {
+            "sortBy": [{ "displayName": "Duration", "desc": true }]
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Duration" },
+                "properties": [{ "id": "unit", "value": "ns" }]
+              }
+            ]
+          },
+          "targets": [{
+            "datasource": { "type": "tempo", "uid": "P214B5B846CF3925F" },
+            "queryType": "traceql",
+            "query": "{ } | select(duration, name, rootServiceName, rootName)",
+            "limit": 10,
+            "tableType": "traces"
+          }]
+        },
+
+        {
+          "id": 22,
+          "title": "Traces checkout (parcours commande complet)",
+          "type": "table",
+          "gridPos": { "x": 12, "y": 28, "w": 12, "h": 7 },
+          "options": {},
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Duration" },
+                "properties": [{ "id": "unit", "value": "ns" }]
+              }
+            ]
+          },
+          "targets": [{
+            "datasource": { "type": "tempo", "uid": "P214B5B846CF3925F" },
+            "queryType": "traceql",
+            "query": "{ rootServiceName = \"checkoutservice\" }",
+            "limit": 10,
+            "tableType": "traces"
+          }]
+        }
+      ]
+    }

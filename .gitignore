@@ -1,0 +1,20 @@
+# Secrets - ne jamais commiter
+vault-keys.json
+docs/mdp_argo.md
+*.local.md
+*.token
+*.key
+.env
+.env.*
+
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Helm charts dependencies (trop lourds, regeneres via helm dep update)
+infrastructure/*/charts/

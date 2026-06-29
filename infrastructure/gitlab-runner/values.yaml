@@ -1,0 +1,19 @@
+gitlabUrl: https://gitlab.com
+
+rbac:
+  create: true
+
+# Token lu depuis le secret Kubernetes "gitlab-runner-secret"
+runners:
+  secret: gitlab-runner-secret
+  privileged: true
+  config: |
+    [[runners]]
+      [runners.kubernetes]
+        namespace = "pe-gitlab-runner"
+        image = "ubuntu:22.04"
+        privileged = true
+        poll_timeout = 600
+        [[runners.kubernetes.host_aliases]]
+          ip = "192.168.1.252"
+          hostnames = ["harbor.sven-athanase.fr"]

@@ -1,0 +1,51 @@
+harbor:
+  expose:
+    type: ingress
+    tls:
+      enabled: false
+    ingress:
+      hosts:
+        core: harbor.local
+      className: haproxy
+      annotations:
+        haproxy.org/check: "true"
+        # Since TLS is disabled, we remove ssl-redirect
+        ingress.kubernetes.io/ssl-redirect: "false"
+        nginx.ingress.kubernetes.io/ssl-redirect: "false"
+
+  externalURL: http://harbor.local:8080
+
+  persistence:
+    enabled: true
+    resourcePolicy: "keep"
+    persistentVolumeClaim:
+      registry:
+        size: 5Gi
+      chartmuseum:
+        size: 1Gi
+      jobservice:
+        size: 1Gi
+      database:
+        size: 1Gi
+      redis:
+        size: 1Gi
+
+  trivy:
+    enabled: false # Resource saving for local k3d
+
+  notary:
+    enabled: false # Resource saving
+
+  portal:
+    replicas: 1
+  core:
+    replicas: 1
+  updateStrategy:
+    type: Recreate
+
+  jobservice:
+    replicas: 1
+  registry:
+    replicas: 1
+  chartmuseum:
+    replicas: 1

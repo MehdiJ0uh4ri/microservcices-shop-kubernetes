@@ -1,0 +1,152 @@
+---
+# Default deny all ingress and egress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Allow DNS resolution (kube-dns)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+  policyTypes:
+    - Egress
+---
+# Allow inter-service communication within the boutique namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-intra-namespace
+spec:
+  podSelector: {}
+  ingress:
+    - from:
+        - podSelector: {}
+  egress:
+    - to:
+        - podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Allow ingress from Cloudflare Tunnel (cloudflare-operator-system)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-cloudflare-tunnel
+spec:
+  podSelector:
+    matchLabels:
+      app: oauth2-proxy
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflare-operator-system
+  policyTypes:
+    - Ingress
+---
+# Allow Prometheus scraping from pe-observability
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scraping
+spec:
+  podSelector: {}
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pe-observability
+  policyTypes:
+    - Ingress
+---
+# Allow egress to audit-service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-audit-service
+spec:
+  podSelector: {}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pe-audit-service
+      ports:
+        - port: 8080
+          protocol: TCP
+  policyTypes:
+    - Egress
+---
+# Allow egress to ocr-service
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-ocr-service
+spec:
+  podSelector: {}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pe-ocr-service
+      ports:
+        - port: 5000
+          protocol: TCP
+  policyTypes:
+    - Egress
+---
+# Allow egress from oauth2-proxy to Keycloak (internal token exchange)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-oauth2-to-keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app: oauth2-proxy
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: keycloak
+      ports:
+        - port: 80
+          protocol: TCP
+  policyTypes:
+    - Egress
+---
+# Allow egress from opentelemetry-collector to Tempo (pe-observability)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-otel-to-tempo
+spec:
+  podSelector:
+    matchLabels:
+      app: opentelemetry-collector
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pe-observability
+      ports:
+        - port: 4317
+          protocol: TCP
+  policyTypes:
+    - Egress

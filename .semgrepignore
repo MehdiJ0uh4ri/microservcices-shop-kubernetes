@@ -1,0 +1,9 @@
+# Fichiers de l'application online-boutique (upstream Google, non maintenus par nous)
+apps/online-boutique/
+
+# Infrastructure auth tierce (Keycloak, OAuth2-proxy, Postgres)
+infrastructure/auth/
+
+# Charts Helm tiers téléchargés
+infrastructure/*/charts/
+apps/*/k8s/charts/
