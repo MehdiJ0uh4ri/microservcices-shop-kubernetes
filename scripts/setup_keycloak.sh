@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 # scripts/setup_keycloak.sh
 # Run ONCE after deploying infrastructure/auth/keycloak/*.yaml
 
@@ -30,11 +30,11 @@ kubectl exec -n keycloak $KC_POD -- /opt/keycloak/bin/kcadm.sh create clients -r
   -s 'webOrigins=["*"]' \
   -s standardFlowEnabled=true 2>/dev/null || echo "  (client already exists)"
 
-echo "4. Creating test user 'sven' (password: svenpass)..."
+echo "4. Creating test user 'demo' (password: demo)..."
 kubectl exec -n keycloak $KC_POD -- /opt/keycloak/bin/kcadm.sh create users -r boutique \
-  -s username=sven -s enabled=true 2>/dev/null || echo "  (user already exists)"
+  -s username=demo -s enabled=true 2>/dev/null || echo "  (user already exists)"
 kubectl exec -n keycloak $KC_POD -- /opt/keycloak/bin/kcadm.sh set-password -r boutique \
-  --username sven --new-password svenpass
+  --username demo --new-password demo
 
 echo ""
 echo "=== Setup Complete! ==="
@@ -42,7 +42,7 @@ echo ""
 echo "Access:"
 echo "  - Boutique:        http://boutique.local:8080/"
 echo "  - Keycloak Admin:  http://auth.local:8080/"
-echo "  - Login:           sven / svenpass"
+echo "  - Login:           demo / demo"
 echo ""
 echo "REMINDER: Make sure /etc/hosts contains:"
 echo "  127.0.0.1 boutique.local auth.local audit.local ocr.local grafana.local"

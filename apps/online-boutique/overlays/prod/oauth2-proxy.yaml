@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: oauth2-proxy
@@ -20,8 +20,8 @@ spec:
         - --email-domain=*
         - --upstream=http://frontend-session:8090
         - --http-address=0.0.0.0:4180
-        - --redirect-url=https://boutique.sven-athanase.fr/oauth2/callback
-        - --oidc-issuer-url=https://keycloak.sven-athanase.fr/realms/boutique
+        - --redirect-url=https://boutique.mehdi-jouhari.fr/oauth2/callback
+        - --oidc-issuer-url=https://keycloak.mehdi-jouhari.fr/realms/boutique
         - --client-id=boutique-frontend
         - --client-secret=$(OAUTH2_PROXY_CLIENT_SECRET)
         - --cookie-secret=$(OAUTH2_PROXY_COOKIE_SECRET)
@@ -29,7 +29,7 @@ spec:
         - --cookie-expire=30m
         - --set-xauthrequest=true
         - --insecure-oidc-allow-unverified-email=true
-        - --whitelist-domain=keycloak.sven-athanase.fr
+        - --whitelist-domain=keycloak.mehdi-jouhari.fr
         env:
         - name: OAUTH2_PROXY_CLIENT_SECRET
           valueFrom:

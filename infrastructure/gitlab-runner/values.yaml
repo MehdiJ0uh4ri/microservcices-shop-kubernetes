@@ -1,4 +1,4 @@
-gitlabUrl: https://gitlab.com
+﻿gitlabUrl: https://gitlab.com
 
 rbac:
   create: true
@@ -16,4 +16,4 @@ runners:
         poll_timeout = 600
         [[runners.kubernetes.host_aliases]]
           ip = "192.168.1.252"
-          hostnames = ["harbor.sven-athanase.fr"]
+          hostnames = ["harbor.mehdi-jouhari.fr"]

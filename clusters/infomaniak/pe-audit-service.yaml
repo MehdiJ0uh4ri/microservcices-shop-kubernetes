@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: pe-audit-service
@@ -8,13 +8,13 @@ metadata:
 spec:
   project: projet-etude
   source:
-    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    repoURL: https://gitlab.com/MehdiJ0uh4ri/m2_projet_etude.git
     targetRevision: HEAD
     path: apps/audit-service/k8s
     helm:
       values: |
         image:
-          repository: harbor.sven-athanase.fr/m2_projet_etude/audit-service
+          repository: harbor.mehdi-jouhari.fr/m2_projet_etude/audit-service
         vault:
           injector:
             enabled: false

@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: pe-observability
@@ -8,7 +8,7 @@ metadata:
 spec:
   project: projet-etude
   source:
-    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    repoURL: https://gitlab.com/MehdiJ0uh4ri/m2_projet_etude.git
     targetRevision: HEAD
     path: infrastructure/observability
     helm:
@@ -23,11 +23,11 @@ spec:
             ingress:
               ingressClassName: traefik
               hosts:
-                - grafana.sven-athanase.fr
+                - grafana.mehdi-jouhari.fr
             grafana.ini:
               server:
-                domain: grafana.sven-athanase.fr
-                root_url: https://grafana.sven-athanase.fr
+                domain: grafana.mehdi-jouhari.fr
+                root_url: https://grafana.mehdi-jouhari.fr
           alertmanager:
             config:
               route:

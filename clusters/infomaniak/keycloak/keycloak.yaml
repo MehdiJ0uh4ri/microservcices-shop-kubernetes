@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: keycloak
@@ -56,7 +56,7 @@ spec:
               name: keycloak-db-secret
               key: password
         - name: KC_HOSTNAME
-          value: "keycloak.sven-athanase.fr"
+          value: "keycloak.mehdi-jouhari.fr"
         - name: KC_PROXY_HEADERS
           value: "xforwarded"
         - name: KC_HTTP_ENABLED
@@ -97,7 +97,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: keycloak.sven-athanase.fr
+    - host: keycloak.mehdi-jouhari.fr
       http:
         paths:
           - path: /

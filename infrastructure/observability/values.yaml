@@ -1,4 +1,4 @@
-kube-prometheus-stack:
+﻿kube-prometheus-stack:
   # k3s: ces composants tournent dans le processus k3s, pas de métriques exposées
   kubeScheduler:
     enabled: false
@@ -13,8 +13,8 @@ kube-prometheus-stack:
       enabled: false
     grafana.ini:
       server:
-        domain: grafana.sven-athanase.fr
-        root_url: https://grafana.sven-athanase.fr
+        domain: grafana.mehdi-jouhari.fr
+        root_url: https://grafana.mehdi-jouhari.fr
         serve_from_sub_path: false
     service:
       type: ClusterIP
@@ -22,7 +22,7 @@ kube-prometheus-stack:
       enabled: true
       ingressClassName: traefik
       hosts:
-        - grafana.sven-athanase.fr
+        - grafana.mehdi-jouhari.fr
       path: /
     additionalDataSources:
       - name: Loki

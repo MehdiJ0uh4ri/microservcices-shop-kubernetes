@@ -1,4 +1,4 @@
-# Projet Etude - M2 DevOps SUP DE VINCI
+﻿# Projet Etude - M2 DevOps SUP DE VINCI
 
 Projet d'etude M2 DevOps : deploiement d'une plateforme microservices complete avec chaine CI/CD, GitOps, observabilite et securite sur Kubernetes.
 
@@ -35,7 +35,7 @@ graph LR
 
     %% --- Cloudflare ---
     subgraph Cloudflare
-        CF["Cloudflare Tunnel<br/>k3s-sven-lab"]
+        CF["Cloudflare Tunnel<br/>k3s-mehdi-lab"]
     end
     class CF cloudflare;
 
@@ -100,13 +100,13 @@ graph LR
     end
 
     %% --- Cloudflare Routing ---
-    USER -->|boutique-dev.sven-athanase.fr| CF
+    USER -->|boutique-dev.mehdi-jouhari.fr| CF
     CF --> TUNNDEV --> BOUTDEV
-    USER -->|boutique.sven-athanase.fr| CF
+    USER -->|boutique.mehdi-jouhari.fr| CF
     CF --> TUNNPROD --> AUTH --> BOUTPROD
-    USER -->|grafana.sven-athanase.fr| CF --> GRAF
-    USER -->|audit.sven-athanase.fr| CF --> TUNNAUDIT --> AUDIT
-    USER -->|ocr.sven-athanase.fr| CF --> TUNNOCR --> OCR
+    USER -->|grafana.mehdi-jouhari.fr| CF --> GRAF
+    USER -->|audit.mehdi-jouhari.fr| CF --> TUNNAUDIT --> AUDIT
+    USER -->|ocr.mehdi-jouhari.fr| CF --> TUNNOCR --> OCR
 
     %% --- GitOps Flow ---
     GITLAB -->|Push image| HARBOR
@@ -146,10 +146,10 @@ graph LR
 
 | Service | Description | Namespace | URL |
 |---------|-------------|-----------|-----|
-| Online Boutique (dev) | E-commerce microservices - environnement de test | `pe-boutique-dev` | https://boutique-dev.sven-athanase.fr |
-| Online Boutique (prod) | E-commerce microservices - environnement de production | `pe-boutique-prod` | https://boutique.sven-athanase.fr |
-| audit-service | Audit des evenements checkout/panier (FastAPI + PostgreSQL) | `pe-audit-service` | https://audit.sven-athanase.fr |
-| ocr-service | Reconnaissance optique de caracteres (FastAPI + Tesseract) | `pe-ocr-service` | https://ocr.sven-athanase.fr |
+| Online Boutique (dev) | E-commerce microservices - environnement de test | `pe-boutique-dev` | https://boutique-dev.mehdi-jouhari.fr |
+| Online Boutique (prod) | E-commerce microservices - environnement de production | `pe-boutique-prod` | https://boutique.mehdi-jouhari.fr |
+| audit-service | Audit des evenements checkout/panier (FastAPI + PostgreSQL) | `pe-audit-service` | https://audit.mehdi-jouhari.fr |
+| ocr-service | Reconnaissance optique de caracteres (FastAPI + Tesseract) | `pe-ocr-service` | https://ocr.mehdi-jouhari.fr |
 
 ### Online Boutique
 
@@ -159,8 +159,8 @@ Le frontend est personnalise via un `Dockerfile` dans `apps/online-boutique/fron
 
 | Environnement | Acces | Auth | Image |
 |---------------|-------|------|-------|
-| dev | Direct (frontend) | Aucune | `harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend:SHA` |
-| prod | Via oauth2-proxy | Keycloak (realm `boutique`) | `harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend:SHA` |
+| dev | Direct (frontend) | Aucune | `harbor.mehdi-jouhari.fr/m2_projet_etude/boutique-frontend:SHA` |
+| prod | Via oauth2-proxy | Keycloak (realm `boutique`) | `harbor.mehdi-jouhari.fr/m2_projet_etude/boutique-frontend:SHA` |
 
 ### audit-service
 
@@ -286,7 +286,7 @@ sequenceDiagram
     CI->>Git: commit kustomization dev (newTag: SHA)
     Git->>Argo: webhook → refresh
     Argo->>K8s: redeploy pe-boutique-dev
-    Note over Dev,K8s: Test sur boutique-dev.sven-athanase.fr
+    Note over Dev,K8s: Test sur boutique-dev.mehdi-jouhari.fr
     Dev->>CI: trigger manuel promote-boutique-prod
     CI->>Git: commit kustomization prod (newTag: SHA)
     Argo->>K8s: redeploy pe-boutique-prod
@@ -300,15 +300,15 @@ Les services sont exposes via **Cloudflare Tunnel Zero Trust** `infomaniak-k8s` 
 
 | Service | URL principale | Alias Infomaniak | Auth |
 |---------|---------------|------------------|------|
-| Frontend dev | https://boutique-dev.sven-athanase.fr | https://boutique-dev-infomaniak.sven-athanase.fr | Aucune |
-| Frontend prod | https://boutique.sven-athanase.fr | https://boutique-infomaniak.sven-athanase.fr | Keycloak (user: demo/demo) |
-| Grafana | https://grafana.sven-athanase.fr | https://grafana-infomaniak.sven-athanase.fr | admin / mdp Vault `grafana-admin` |
-| Keycloak | https://keycloak.sven-athanase.fr | https://keycloak-infomaniak.sven-athanase.fr | admin / mdp Vault `keycloak-admin` |
-| Harbor | https://harbor.sven-athanase.fr | — | admin / mdp Vault `harbor-admin` |
-| ArgoCD | https://argocd-infomaniak.sven-athanase.fr | — | admin / mdp Vault initial |
-| Vault | https://vault-infomaniak.sven-athanase.fr | — | userpass `sven` ou root token |
-| audit-service API | https://audit.sven-athanase.fr | — | Aucune |
-| ocr-service API | https://ocr.sven-athanase.fr | — | Aucune |
+| Frontend dev | https://boutique-dev.mehdi-jouhari.fr | https://boutique-dev-infomaniak.mehdi-jouhari.fr | Aucune |
+| Frontend prod | https://boutique.mehdi-jouhari.fr | https://boutique-infomaniak.mehdi-jouhari.fr | Keycloak (user: demo/demo) |
+| Grafana | https://grafana.mehdi-jouhari.fr | https://grafana-infomaniak.mehdi-jouhari.fr | admin / mdp Vault `grafana-admin` |
+| Keycloak | https://keycloak.mehdi-jouhari.fr | https://keycloak-infomaniak.mehdi-jouhari.fr | admin / mdp Vault `keycloak-admin` |
+| Harbor | https://harbor.mehdi-jouhari.fr | — | admin / mdp Vault `harbor-admin` |
+| ArgoCD | https://argocd-infomaniak.mehdi-jouhari.fr | — | admin / mdp Vault initial |
+| Vault | https://vault-infomaniak.mehdi-jouhari.fr | — | userpass `admin` ou root token |
+| audit-service API | https://audit.mehdi-jouhari.fr | — | Aucune |
+| ocr-service API | https://ocr.mehdi-jouhari.fr | — | Aucune |
 
 ---
 
@@ -345,7 +345,7 @@ Stack deployee dans le namespace `pe-observability` via un chart Helm umbrella.
 | Composant | Role |
 |-----------|------|
 | **Prometheus** | Collecte des metriques cluster et services |
-| **Grafana** | Dashboards (https://grafana.sven-athanase.fr) |
+| **Grafana** | Dashboards (https://grafana.mehdi-jouhari.fr) |
 | **Loki** | Agregation des logs |
 | **Promtail** | Agent de collecte des logs sur chaque noeud |
 | **Tempo** | Stockage et requetage des traces distribuees |
@@ -538,7 +538,7 @@ Cluster managed Kubernetes 1.35 sur Infomaniak Public Cloud (offre Shared), 3 wo
 
 ```mermaid
 graph LR
-    USER([Utilisateur]) -->|*-infomaniak.sven-athanase.fr| CF["Cloudflare Tunnel<br/>infomaniak-k8s"]
+    USER([Utilisateur]) -->|*-infomaniak.mehdi-jouhari.fr| CF["Cloudflare Tunnel<br/>infomaniak-k8s"]
     CF -->|HTTPS proxied| CLOUDFLARED[cloudflared 2 pods]
     CLOUDFLARED -->|HTTP| TRAEFIK[Traefik ClusterIP]
     TRAEFIK -->|Ingress| ARGO[ArgoCD]
@@ -614,12 +614,12 @@ Quand le pipeline tourne sur le runner Infomaniak, ces variables overrident cell
 ### Hostnames Cloudflare Tunnel Infomaniak
 
 ```
-argocd-infomaniak.sven-athanase.fr        → ArgoCD UI
-vault-infomaniak.sven-athanase.fr         → Vault UI
-grafana-infomaniak.sven-athanase.fr       → Grafana
-harbor-infomaniak.sven-athanase.fr        → Harbor UI + registry public
-keycloak-infomaniak.sven-athanase.fr      → Keycloak (realm boutique)
-boutique-dev-infomaniak.sven-athanase.fr  → Online Boutique dev (direct)
-boutique-infomaniak.sven-athanase.fr      → Online Boutique prod (oauth2-proxy)
-infomaniak.sven-athanase.fr               → catch-all test (404 par defaut)
+argocd-infomaniak.mehdi-jouhari.fr        → ArgoCD UI
+vault-infomaniak.mehdi-jouhari.fr         → Vault UI
+grafana-infomaniak.mehdi-jouhari.fr       → Grafana
+harbor-infomaniak.mehdi-jouhari.fr        → Harbor UI + registry public
+keycloak-infomaniak.mehdi-jouhari.fr      → Keycloak (realm boutique)
+boutique-dev-infomaniak.mehdi-jouhari.fr  → Online Boutique dev (direct)
+boutique-infomaniak.mehdi-jouhari.fr      → Online Boutique prod (oauth2-proxy)
+infomaniak.mehdi-jouhari.fr               → catch-all test (404 par defaut)
 ```

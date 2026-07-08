@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: pe-boutique-prod
@@ -8,13 +8,13 @@ metadata:
 spec:
   project: projet-etude
   source:
-    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    repoURL: https://gitlab.com/MehdiJ0uh4ri/m2_projet_etude.git
     targetRevision: HEAD
     path: apps/online-boutique/overlays/prod
     kustomize:
       images:
-        - us-central1-docker.pkg.dev/google-samples/microservices-demo/frontend=harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend:d5ec8eb9
-        - harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend=harbor.sven-athanase.fr/m2_projet_etude/boutique-frontend:d5ec8eb9
+        - us-central1-docker.pkg.dev/google-samples/microservices-demo/frontend=harbor.mehdi-jouhari.fr/m2_projet_etude/boutique-frontend:d5ec8eb9
+        - harbor.mehdi-jouhari.fr/m2_projet_etude/boutique-frontend=harbor.mehdi-jouhari.fr/m2_projet_etude/boutique-frontend:d5ec8eb9
       patches:
         - target:
             kind: Deployment
@@ -27,8 +27,8 @@ spec:
                 - --email-domain=*
                 - --upstream=http://frontend-session:8090
                 - --http-address=0.0.0.0:4180
-                - --redirect-url=https://boutique.sven-athanase.fr/oauth2/callback
-                - --oidc-issuer-url=https://keycloak.sven-athanase.fr/realms/boutique
+                - --redirect-url=https://boutique.mehdi-jouhari.fr/oauth2/callback
+                - --oidc-issuer-url=https://keycloak.mehdi-jouhari.fr/realms/boutique
                 - --client-id=boutique-frontend
                 - --client-secret=$(OAUTH2_PROXY_CLIENT_SECRET)
                 - --cookie-secret=$(OAUTH2_PROXY_COOKIE_SECRET)
@@ -36,7 +36,7 @@ spec:
                 - --cookie-expire=30m
                 - --set-xauthrequest=true
                 - --insecure-oidc-allow-unverified-email=true
-                - --whitelist-domain=keycloak.sven-athanase.fr
+                - --whitelist-domain=keycloak.mehdi-jouhari.fr
   destination:
     server: https://kubernetes.default.svc
     namespace: pe-boutique-prod

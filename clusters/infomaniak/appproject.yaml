@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
   name: projet-etude
@@ -8,7 +8,7 @@ metadata:
 spec:
   description: Projet d'etude M2 DevOps - AudioProthese+ (cluster Infomaniak)
   sourceRepos:
-    - https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    - https://gitlab.com/MehdiJ0uh4ri/m2_projet_etude.git
     - https://prometheus-community.github.io/helm-charts
     - https://grafana.github.io/helm-charts
     - https://charts.bitnami.com/bitnami

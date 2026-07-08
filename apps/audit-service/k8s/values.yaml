@@ -1,5 +1,5 @@
-image:
-  repository: harbor.sven-athanase.fr/m2_projet_etude/audit-service
+﻿image:
+  repository: harbor.mehdi-jouhari.fr/m2_projet_etude/audit-service
   pullPolicy: Always
   tag: "latest"
 

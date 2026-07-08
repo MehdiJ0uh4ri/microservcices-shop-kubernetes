@@ -1,4 +1,4 @@
-apiVersion: networking.k8s.io/v1
+﻿apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: boutique-dev
@@ -6,7 +6,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: boutique-dev.sven-athanase.fr
+    - host: boutique-dev.mehdi-jouhari.fr
       http:
         paths:
           - path: /
@@ -25,7 +25,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: boutique.sven-athanase.fr
+    - host: boutique.mehdi-jouhari.fr
       http:
         paths:
           - path: /

@@ -1,4 +1,4 @@
-# Projet Etude — Présentation End-to-End
+﻿# Projet Etude — Présentation End-to-End
 
 ## 1. Contexte et objectifs
 
@@ -80,7 +80,7 @@ Points clés :
 Pattern utilisé : `App of Apps`.
 
 Fichier racine : `clusters/local/app-of-apps.yaml`
-- source : `repoURL: https://gitlab.com/enzo0039/projet-etude.git`
+- source : `repoURL: https://github.com/MehdiJ0uh4ri/microservcices-shop-kubernetes`
 - path : `clusters/local`
 - destination : cluster local `argocd`
 - `syncPolicy.automated` avec `prune` et `selfHeal`
@@ -174,7 +174,7 @@ Pourquoi ?
 
 `infrastructure/observability/values.yaml`
 - `kube-prometheus-stack` configuré pour local
-- Grafana exposé via ingress `grafana.sven-athanase.fr`
+- Grafana exposé via ingress `grafana.mehdi-jouhari.fr`
 - Loki et Tempo intégrés
 - alertes personnalisées : CrashLoop, PodNotReady, DeploymentReplicaMismatch, mémoire élevée, PVC plein
 - support d’une datasource Tempo + Loki
@@ -333,7 +333,7 @@ Logique attendue :
 ### 8.1. Monitoring
 
 `infrastructure/observability/values.yaml` configure :
-- `Grafana` exposé via ingress `grafana.sven-athanase.fr`
+- `Grafana` exposé via ingress `grafana.mehdi-jouhari.fr`
 - `Prometheus` scrape tous les namespaces d’application
 - `Loki` pour les logs
 - `Tempo` pour les traces OTEL

@@ -1,11 +1,11 @@
-stages:
+﻿stages:
   - test
   - security
   - build
   - deploy
 
 variables:
-  HARBOR_REGISTRY: harbor.sven-athanase.fr
+  HARBOR_REGISTRY: harbor.mehdi-jouhari.fr
   HARBOR_REGISTRY_INTERNAL: harbor-core.harbor.svc.cluster.local
   HARBOR_PROJECT: m2_projet_etude
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"

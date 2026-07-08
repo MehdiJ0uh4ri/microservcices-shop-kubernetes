@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: pe-harbor
@@ -8,7 +8,7 @@ metadata:
 spec:
   project: projet-etude
   source:
-    repoURL: https://gitlab.com/SvenAthSDV/m2_projet_etude.git
+    repoURL: https://gitlab.com/MehdiJ0uh4ri/m2_projet_etude.git
     targetRevision: HEAD
     path: infrastructure/harbor
     helm:
@@ -22,10 +22,10 @@ spec:
               enabled: false
             ingress:
               hosts:
-                core: harbor.sven-athanase.fr
+                core: harbor.mehdi-jouhari.fr
               className: traefik
               annotations: {}
-          externalURL: https://harbor.sven-athanase.fr
+          externalURL: https://harbor.mehdi-jouhari.fr
           trivy:
             enabled: true
             replicas: 1
